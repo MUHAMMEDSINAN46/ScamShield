@@ -16,6 +16,7 @@ import {
   Volume2,
 } from 'lucide-react'
 import ScrollReveal from './ScrollReveal'
+import EmergencyRecovery from './EmergencyRecovery'
 
 const SPEECH_LANG_MAP = {
   English: 'en-IN',
@@ -56,6 +57,7 @@ const VERDICT_THEMES = {
 export default function VerdictDashboard({ result, language = 'English', onReset }) {
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [isRecoveryOpen, setIsRecoveryOpen] = useState(false)
   const copyTimerRef = useRef(null)
 
   const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -143,8 +145,12 @@ export default function VerdictDashboard({ result, language = 'English', onReset
 
   function handleResetClick() {
     stopSpeech()
+    setIsRecoveryOpen(false)
     onReset()
   }
+
+  const showEmergencyCallout =
+    result.verdict === 'High-Risk' || result.verdict === 'Suspicious'
 
   return (
     <ScrollReveal direction="scale" className="space-y-6">
@@ -198,6 +204,28 @@ export default function VerdictDashboard({ result, language = 'English', onReset
         </div>
 
         <div className="px-5 py-6 sm:px-8">
+          {showEmergencyCallout && (
+            <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-xl border border-red-200 bg-[#FEF2F2] p-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-2.5">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DC2626] opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
+                </span>
+                <p className="text-sm font-semibold text-[#991B1B]">
+                  Already clicked the link, installed an app, or sent money?
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsRecoveryOpen(true)}
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#DC2626] px-4 py-2 text-xs font-bold text-white shadow-xs transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:scale-[0.98] sm:text-sm"
+              >
+                Open Emergency Recovery →
+              </button>
+            </div>
+          )}
+
           <p className="text-base leading-relaxed text-[#0F172A] sm:text-lg">{result.summary}</p>
 
           {hasAnySignal && (
@@ -375,6 +403,12 @@ export default function VerdictDashboard({ result, language = 'English', onReset
           </div>
         </div>
       </section>
+
+      <EmergencyRecovery
+        isOpen={isRecoveryOpen}
+        onClose={() => setIsRecoveryOpen(false)}
+        result={result}
+      />
     </ScrollReveal>
   )
 }

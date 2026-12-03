@@ -69,6 +69,38 @@ export function validateAndNormalizeAnalysis(rawText) {
     .filter((step) => typeof step === 'string' && step.trim().length > 0)
     .map((step) => step.trim())
 
+  const rawEvidence =
+    parsed.extractedEvidence &&
+    typeof parsed.extractedEvidence === 'object' &&
+    !Array.isArray(parsed.extractedEvidence)
+      ? parsed.extractedEvidence
+      : {}
+
+  const senderOrPhone =
+    typeof rawEvidence.senderOrPhone === 'string' && rawEvidence.senderOrPhone.trim()
+      ? rawEvidence.senderOrPhone.trim()
+      : 'Not visible'
+
+  const suspiciousUrls = Array.isArray(rawEvidence.suspiciousUrls)
+    ? Array.from(
+        new Set(
+          rawEvidence.suspiciousUrls
+            .filter((url) => typeof url === 'string' && url.trim().length > 0)
+            .map((url) => url.trim()),
+        ),
+      )
+    : []
+
+  const upiIdOrAccount =
+    typeof rawEvidence.upiIdOrAccount === 'string' && rawEvidence.upiIdOrAccount.trim()
+      ? rawEvidence.upiIdOrAccount.trim()
+      : 'Not visible'
+
+  const incidentSummary =
+    typeof rawEvidence.incidentSummary === 'string' && rawEvidence.incidentSummary.trim()
+      ? rawEvidence.incidentSummary.trim()
+      : summary
+
   return {
     verdict,
     riskScore,
@@ -77,5 +109,11 @@ export function validateAndNormalizeAnalysis(rawText) {
     redFlags,
     whatToDoNext,
     shareableWarning,
+    extractedEvidence: {
+      senderOrPhone,
+      suspiciousUrls,
+      upiIdOrAccount,
+      incidentSummary,
+    },
   }
 }
