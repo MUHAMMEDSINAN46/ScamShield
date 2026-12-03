@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import {
   AlertCircle,
   Image as ImageIcon,
+  Loader2,
   Lock,
   MessageSquareWarning,
   SearchCheck,
@@ -10,11 +11,10 @@ import {
   X,
 } from 'lucide-react'
 import { SAMPLE_SCAMS } from '../utils/sampleScams'
+import { ALLOWED_IMAGE_MIME_TYPES, MAX_RAW_IMAGE_BYTES } from '../utils/optimizeImage'
 import ScrollReveal from './ScrollReveal'
 
 const MAX_TEXT_LENGTH = 5000
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 function formatFileSize(bytes) {
   if (bytes < 1024 * 1024) {
@@ -30,6 +30,8 @@ export default function InputCard({
   onTextChange,
   imageFile,
   imagePreview,
+  isProcessingImage = false,
+  imageProcessError = '',
   onImageSelect,
   onImageRemove,
   onSubmit,
@@ -42,7 +44,10 @@ export default function InputCard({
   const [spotlightActive, setSpotlightActive] = useState(false)
 
   const canSubmit =
-    !isLoading && (activeTab === 'text' ? text.trim().length > 0 : Boolean(imageFile))
+    !isLoading &&
+    !isProcessingImage &&
+    (activeTab === 'text' ? text.trim().length > 0 : Boolean(imageFile))
+  const activeFileError = fileError || imageProcessError
 
   function handleHeroMouseMove(e) {
     const heroEl = heroRef.current
@@ -62,13 +67,13 @@ export default function InputCard({
   function validateAndSetFile(file) {
     if (!file || isLoading) return
 
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type)) {
       setFileError('Unsupported file type. Please upload a JPEG, PNG, or WebP screenshot.')
       return
     }
 
-    if (file.size > MAX_IMAGE_BYTES) {
-      setFileError('Image is too large. Please upload a screenshot under 4 MB.')
+    if (file.size > MAX_RAW_IMAGE_BYTES) {
+      setFileError('Image is too large. Please select a screenshot under 10 MB.')
       return
     }
 
@@ -270,7 +275,7 @@ export default function InputCard({
                       Drop a screenshot here, or click to browse
                     </p>
                     <p className="mt-1 text-xs text-[#475569]">
-                      Supports JPEG, PNG, or WebP up to 4 MB
+                      Supports JPEG, PNG, or WebP (auto-optimized for fast analysis)
                     </p>
                   </button>
                 ) : (
@@ -290,30 +295,56 @@ export default function InputCard({
                           </p>
                           <p className="mt-0.5 text-xs text-[#475569]">
                             {formatFileSize(imageFile.size)}
+                            {imageFile.wasCompressed && imageFile.originalSize
+                              ? ` (optimized from ${formatFileSize(imageFile.originalSize)})`
+                              : ''}
                           </p>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={isLoading}
-                        onClick={handleRemoveImage}
-                        className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Remove</span>
-                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isLoading || isProcessingImage}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#BFDBFE] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1E40AF] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#2563EB] hover:bg-[#EFF6FF] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Replace</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={handleRemoveImage}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {fileError && (
+                {isProcessingImage && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="mt-3 flex items-center gap-2 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-xs font-medium text-[#1E40AF] sm:text-sm"
+                  >
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                    <span>Optimizing screenshot for analysis...</span>
+                  </div>
+                )}
+
+                {activeFileError && (
                   <div
                     role="alert"
                     className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#DC2626] sm:text-sm"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{fileError}</span>
+                    <span>{activeFileError}</span>
                   </div>
                 )}
               </div>

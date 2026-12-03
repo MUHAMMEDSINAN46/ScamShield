@@ -5,9 +5,40 @@ import { enforceRateLimit } from './_rateLimit.js'
 import { AIResponseValidationError, validateAndNormalizeAnalysis } from './_validateResponse.js'
 
 const MAX_TEXT_LENGTH = 5000
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024
+const MAX_BASE64_LENGTH = 4_500_000
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const ALLOWED_LANGUAGES = ['English', 'Hindi', 'Malayalam']
+
+function detectImageMimeFromBytes(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null
+
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg'
+  }
+
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'image/png'
+  }
+
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp'
+  }
+
+  return null
+}
 
 const RESPONSE_SCHEMA = {
   type: Type.OBJECT,
@@ -119,21 +150,36 @@ export default async function handler(req, res, deps = {}) {
         })
       }
 
+      if (cleanBase64.length > MAX_BASE64_LENGTH) {
+        return res.status(413).json({
+          error: 'Image too large. Please upload a screenshot under 3 MB.',
+        })
+      }
+
       if (!cleanBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleanBase64)) {
         return res.status(400).json({
           error: 'Invalid image data. Please upload a valid JPEG, PNG, or WebP screenshot.',
         })
       }
 
-      const decodedBytes = Buffer.from(cleanBase64, 'base64').byteLength
+      const decodedBuffer = Buffer.from(cleanBase64, 'base64')
+      const decodedBytes = decodedBuffer.byteLength
       if (decodedBytes === 0 || decodedBytes > MAX_IMAGE_BYTES) {
         return res.status(decodedBytes === 0 ? 400 : 413).json({
           error:
             decodedBytes === 0
               ? 'Invalid image data. Please upload a valid JPEG, PNG, or WebP screenshot.'
-              : 'Image too large. Please upload a screenshot under 4 MB.',
+              : 'Image too large. Please upload a screenshot under 3 MB.',
         })
       }
+
+      const detectedMimeType = detectImageMimeFromBytes(decodedBuffer)
+      if (!detectedMimeType || !ALLOWED_MIME_TYPES.includes(detectedMimeType)) {
+        return res.status(400).json({
+          error: 'Invalid image data. Please upload a valid JPEG, PNG, or WebP screenshot.',
+        })
+      }
+      resolvedMimeType = detectedMimeType
     }
 
     const selectedLanguage = ALLOWED_LANGUAGES.includes(language) ? language : 'English'

@@ -99,7 +99,7 @@ test('analyze handler rejects oversized text (>5000 chars) with 400', async () =
   assert.equal(res.statusCode, 400)
 })
 
-test('analyze handler rejects unsupported MIME type, invalid base64, and >4MB image', async () => {
+test('analyze handler rejects unsupported MIME type, invalid base64, spoofed bytes, and >3MB image', async () => {
   const badMimeRes = createMockRes()
   await analyzeHandler(
     {
@@ -124,7 +124,19 @@ test('analyze handler rejects unsupported MIME type, invalid base64, and >4MB im
   )
   assert.equal(badB64Res.statusCode, 400)
 
-  const oversizedBase64 = Buffer.alloc(4 * 1024 * 1024 + 10, 1).toString('base64')
+  const spoofedRes = createMockRes()
+  await analyzeHandler(
+    {
+      method: 'POST',
+      headers: { 'x-real-ip': '198.51.100.3' },
+      body: { imageBase64: Buffer.from('not-an-image-payload').toString('base64'), mimeType: 'image/png' },
+    },
+    spoofedRes,
+    { limiterOverride: createAllowingLimiter() },
+  )
+  assert.equal(spoofedRes.statusCode, 400)
+
+  const oversizedBase64 = Buffer.alloc(3 * 1024 * 1024 + 10, 1).toString('base64')
   const bigRes = createMockRes()
   await analyzeHandler(
     {
@@ -136,6 +148,41 @@ test('analyze handler rejects unsupported MIME type, invalid base64, and >4MB im
     { limiterOverride: createAllowingLimiter() },
   )
   assert.equal(bigRes.statusCode, 413)
+})
+
+test('analyze handler accepts valid JPEG magic bytes even if client mimeType differs', async () => {
+  const validJpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01])
+  let capturedMime = null
+  const res = createMockRes()
+  await analyzeHandler(
+    {
+      method: 'POST',
+      headers: { 'x-real-ip': '198.51.100.3' },
+      body: { imageBase64: validJpegBytes.toString('base64'), mimeType: 'image/png' },
+    },
+    res,
+    {
+      limiterOverride: createAllowingLimiter(),
+      createAiClient: () =>
+        createMockAiClient(
+          JSON.stringify({
+            verdict: 'Safe',
+            riskScore: 5,
+            scamType: 'Safe Screenshot',
+            summary: 'No scam detected.',
+            redFlags: [],
+            whatToDoNext: ['No action needed'],
+            shareableWarning: 'Safe.',
+          }),
+          (params) => {
+            const imgPart = params.contents.find((c) => c && typeof c === 'object' && c.inlineData)
+            capturedMime = imgPart?.inlineData?.mimeType
+          },
+        ),
+    },
+  )
+  assert.equal(res.statusCode, 200)
+  assert.equal(capturedMime, 'image/jpeg')
 })
 
 test('analyze handler returns 429 on rate limit without invoking Gemini', async () => {

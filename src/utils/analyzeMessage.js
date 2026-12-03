@@ -5,7 +5,7 @@ function getFallbackErrorMessage(status) {
     return 'Please check your message or screenshot and try again.'
   }
   if (status === 413) {
-    return 'Image too large. Please upload a screenshot under 4 MB.'
+    return 'Image too large. Please upload a screenshot under 3 MB.'
   }
   if (status === 429) {
     return 'Too many requests. Please wait a moment and try again.'

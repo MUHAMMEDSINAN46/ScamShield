@@ -6,13 +6,16 @@ import InputCard from './components/InputCard'
 import ScanningState from './components/ScanningState'
 import VerdictDashboard from './components/VerdictDashboard'
 import { analyzeMessage } from './utils/analyzeMessage'
-import { fileToBase64 } from './utils/fileToBase64'
+import { optimizeImageFile } from './utils/optimizeImage'
 
 function App() {
   const [activeTab, setActiveTab] = useState('text')
   const [text, setText] = useState('')
   const [imageFile, setImageFile] = useState(null)
+  const [preparedImage, setPreparedImage] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
+  const [isProcessingImage, setIsProcessingImage] = useState(false)
+  const [imageProcessError, setImageProcessError] = useState('')
   const [language, setLanguage] = useState('English')
   const [resultLanguage, setResultLanguage] = useState('English')
   const [isLoading, setIsLoading] = useState(false)
@@ -23,6 +26,7 @@ function App() {
   const dashboardRef = useRef(null)
   const inFlightRef = useRef(false)
   const abortControllerRef = useRef(null)
+  const imageProcessIdRef = useRef(0)
 
   useEffect(() => {
     return () => {
@@ -44,19 +48,55 @@ function App() {
     }
   }, [result, isLoading])
 
-  function handleImageSelect(file) {
-    if (imagePreview) {
-      URL.revokeObjectURL(imagePreview)
+  async function handleImageSelect(file) {
+    const processId = ++imageProcessIdRef.current
+    setImageProcessError('')
+    setIsProcessingImage(true)
+
+    try {
+      const optimized = await optimizeImageFile(file)
+      if (processId !== imageProcessIdRef.current) {
+        return
+      }
+
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview)
+      }
+
+      setImageFile({
+        name: file.name,
+        size: optimized.optimizedSize,
+        originalSize: optimized.originalSize,
+        wasCompressed: optimized.wasCompressed,
+      })
+      setPreparedImage({
+        imageBase64: optimized.imageBase64,
+        mimeType: optimized.mimeType,
+      })
+      setImagePreview(URL.createObjectURL(optimized.blob))
+    } catch (err) {
+      if (processId !== imageProcessIdRef.current) {
+        return
+      }
+      setImageProcessError(
+        err?.message || 'Unable to process the selected image. Please try another screenshot.',
+      )
+    } finally {
+      if (processId === imageProcessIdRef.current) {
+        setIsProcessingImage(false)
+      }
     }
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
   }
 
   function handleImageRemove() {
+    imageProcessIdRef.current += 1
+    setIsProcessingImage(false)
+    setImageProcessError('')
     if (imagePreview) {
       URL.revokeObjectURL(imagePreview)
     }
     setImageFile(null)
+    setPreparedImage(null)
     setImagePreview(null)
   }
 
@@ -67,11 +107,11 @@ function App() {
   }
 
   async function handleAnalyze() {
-    if (inFlightRef.current || isLoading) return
+    if (inFlightRef.current || isLoading || isProcessingImage) return
 
     const isTextMode = activeTab === 'text'
     const trimmedText = isTextMode ? text.trim() : ''
-    const selectedImage = !isTextMode ? imageFile : null
+    const selectedImage = !isTextMode ? preparedImage : null
 
     if (!trimmedText && !selectedImage) return
 
@@ -85,19 +125,10 @@ function App() {
     setResult(null)
 
     try {
-      let imageBase64 = ''
-      let mimeType = ''
-
-      if (selectedImage) {
-        const converted = await fileToBase64(selectedImage)
-        imageBase64 = converted.imageBase64
-        mimeType = converted.mimeType
-      }
-
       const data = await analyzeMessage({
         text: trimmedText,
-        imageBase64,
-        mimeType,
+        imageBase64: selectedImage?.imageBase64 || '',
+        mimeType: selectedImage?.mimeType || '',
         language: requestLanguage,
         signal: controller.signal,
       })
@@ -134,6 +165,8 @@ function App() {
             onTextChange={setText}
             imageFile={imageFile}
             imagePreview={imagePreview}
+            isProcessingImage={isProcessingImage}
+            imageProcessError={imageProcessError}
             onImageSelect={handleImageSelect}
             onImageRemove={handleImageRemove}
             onSubmit={handleAnalyze}
