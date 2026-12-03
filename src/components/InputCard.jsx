@@ -1,6 +1,16 @@
 import { useRef, useState } from 'react'
-import { AlertCircle, Image as ImageIcon, MessageSquareText, SearchCheck, Trash2, Upload, X } from 'lucide-react'
+import {
+  AlertCircle,
+  Image as ImageIcon,
+  Lock,
+  MessageSquareWarning,
+  SearchCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
 import { SAMPLE_SCAMS } from '../utils/sampleScams'
+import ScrollReveal from './ScrollReveal'
 
 const MAX_TEXT_LENGTH = 5000
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -26,10 +36,27 @@ export default function InputCard({
   isLoading = false,
 }) {
   const fileInputRef = useRef(null)
+  const heroRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
   const [fileError, setFileError] = useState('')
+  const [spotlightActive, setSpotlightActive] = useState(false)
 
   const canSubmit = !isLoading && (text.trim().length > 0 || Boolean(imageFile))
+
+  function handleHeroMouseMove(e) {
+    const heroEl = heroRef.current
+    if (!heroEl) return
+    const rect = heroEl.getBoundingClientRect()
+    heroEl.style.setProperty('--x', `${e.clientX - rect.left}px`)
+    heroEl.style.setProperty('--y', `${e.clientY - rect.top}px`)
+    if (!spotlightActive) {
+      setSpotlightActive(true)
+    }
+  }
+
+  function handleHeroMouseLeave() {
+    setSpotlightActive(false)
+  }
 
   function validateAndSetFile(file) {
     if (!file || isLoading) return
@@ -89,187 +116,244 @@ export default function InputCard({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <section
+      ref={heroRef}
+      onMouseMove={handleHeroMouseMove}
+      onMouseLeave={handleHeroMouseLeave}
+      className="relative overflow-hidden bg-gradient-to-b from-[#081226] via-[#0B1733] to-[#0F1D3A] px-4 pt-10 pb-20 text-white sm:px-6 sm:pt-14 sm:pb-24"
+    >
       <div
-        role="tablist"
-        aria-label="Input method"
-        className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'text'}
-          disabled={isLoading}
-          onClick={() => onTabChange('text')}
-          className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 sm:text-base ${
-            activeTab === 'text'
-              ? 'bg-white text-indigo-700 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <MessageSquareText className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
-          <span>Paste Message</span>
-        </button>
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-1/2 h-80 w-[640px] -translate-x-1/2 rounded-full bg-[#2563EB]/20 blur-3xl"
+      />
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'image'}
-          disabled={isLoading}
-          onClick={() => onTabChange('image')}
-          className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 sm:text-base ${
-            activeTab === 'image'
-              ? 'bg-white text-indigo-700 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <ImageIcon className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
-          <span>Upload Screenshot</span>
-        </button>
-      </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 hidden transition-opacity duration-300 ease-out md:block ${
+          spotlightActive ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          background:
+            'radial-gradient(600px circle at var(--x, 50%) var(--y, 35%), rgba(6, 182, 212, 0.14), rgba(37, 99, 235, 0.08) 35%, transparent 60%)',
+        }}
+      />
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-          Try a sample:
-        </span>
-        {SAMPLE_SCAMS.map((sample) => (
-          <button
-            key={sample.id}
-            type="button"
-            disabled={isLoading}
-            onClick={() => handleSampleClick(sample.text)}
-            className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+      <div className="relative mx-auto max-w-3xl text-center">
+        <ScrollReveal direction="up" delay={0}>
+          <div
+            role="tablist"
+            aria-label="Check mode"
+            className="inline-flex rounded-full bg-white/10 p-1"
           >
-            {sample.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-5">
-        {activeTab === 'text' ? (
-          <div>
-            <label htmlFor="scam-message-input" className="sr-only">
-              Suspicious message or link
-            </label>
-            <textarea
-              id="scam-message-input"
-              rows={6}
-              maxLength={MAX_TEXT_LENGTH}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'text'}
               disabled={isLoading}
-              value={text}
-              onChange={(e) => onTextChange(e.target.value)}
-              placeholder="Paste the SMS, WhatsApp message, or link here..."
-              className="w-full resize-y rounded-xl border border-slate-300 bg-slate-50/50 p-4 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-600/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
-            />
+              onClick={() => onTabChange('text')}
+              className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 ${
+                activeTab === 'text'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              Check a message
+            </button>
 
-            <div className="mt-3 flex items-center justify-between gap-4">
-              <span className="text-sm font-medium text-slate-500">
-                {text.length} / {MAX_TEXT_LENGTH}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => onTextChange('')}
-                disabled={isLoading || text.length === 0}
-                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                <span>Clear</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'image'}
+              disabled={isLoading}
+              onClick={() => onTabChange('image')}
+              className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 ${
+                activeTab === 'image'
+                  ? 'bg-[#2563EB] text-white shadow-sm'
+                  : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              Check a screenshot
+            </button>
           </div>
-        ) : (
-          <div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              disabled={isLoading}
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFileChange}
-              className="sr-only"
-              aria-label="Upload screenshot"
-            />
 
-            {!imageFile ? (
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => fileInputRef.current?.click()}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                  isDragging
-                    ? 'border-indigo-600 bg-indigo-50/70'
-                    : 'border-slate-300 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/30'
-                }`}
-              >
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
-                  <Upload className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <p className="text-base font-semibold text-slate-900 sm:text-lg">
-                  Drop a screenshot here, or click to browse
-                </p>
-                <p className="mt-1.5 text-sm text-slate-500">
-                  Supports JPEG, PNG, or WebP up to 4 MB
-                </p>
-              </button>
-            ) : (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-4">
-                    {imagePreview && (
-                      <img
-                        src={imagePreview}
-                        alt="Selected screenshot preview"
-                        className="h-20 w-20 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-semibold text-slate-900">
-                        {imageFile.name}
-                      </p>
-                      <p className="mt-0.5 text-sm text-slate-500">
-                        {formatFileSize(imageFile.size)}
-                      </p>
-                    </div>
-                  </div>
+          <p className="mt-6 text-xs font-semibold tracking-wider text-[#22D3EE] uppercase">
+            AI Scam &amp; Phishing Protection
+          </p>
+
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+            Is this message safe?
+          </h1>
+
+          <p className="mx-auto mt-3 max-w-2xl text-base text-[#CBD5E1] sm:text-lg">
+            Got a suspicious SMS, WhatsApp forward, or payment screenshot? Check it for phishing,
+            UPI traps, and scams before you tap.
+          </p>
+        </ScrollReveal>
+
+        <ScrollReveal direction="up" delay={100}>
+          <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 text-left text-[#0F172A] shadow-2xl sm:p-6">
+            {activeTab === 'text' ? (
+              <div>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="scam-message-input"
+                    className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]"
+                  >
+                    <MessageSquareWarning className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+                    <span>Paste suspicious text or link</span>
+                  </label>
 
                   <button
                     type="button"
-                    disabled={isLoading}
-                    onClick={handleRemoveImage}
-                    className="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => onTextChange('')}
+                    disabled={isLoading || text.length === 0}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#475569] transition-colors duration-200 hover:bg-slate-100 hover:text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    <span>Remove</span>
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Clear</span>
                   </button>
                 </div>
+
+                <textarea
+                  id="scam-message-input"
+                  rows={4}
+                  maxLength={MAX_TEXT_LENGTH}
+                  disabled={isLoading}
+                  value={text}
+                  onChange={(e) => onTextChange(e.target.value)}
+                  placeholder="Paste the SMS, WhatsApp message, or payment link here..."
+                  className="w-full resize-y rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-base leading-relaxed text-[#0F172A] placeholder:text-slate-400 transition-colors duration-200 ease-out hover:border-[#2563EB]/50 focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-[#2563EB] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                />
+
+                <div className="mt-1.5 flex justify-end">
+                  <span className="text-xs font-medium text-[#475569]">
+                    {text.length} / {MAX_TEXT_LENGTH}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+                  <ImageIcon className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+                  <span>Upload a suspicious screenshot</span>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  disabled={isLoading}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  className="sr-only"
+                  aria-label="Upload screenshot"
+                />
+
+                {!imageFile ? (
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => fileInputRef.current?.click()}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-all duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-60 ${
+                      isDragging
+                        ? 'border-[#2563EB] bg-[#EFF6FF]'
+                        : 'border-[#93C5FD] bg-[#EFF6FF] hover:border-[#2563EB] hover:bg-[#DBEAFE]/60'
+                    }`}
+                  >
+                    <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#BFDBFE] bg-white text-[#2563EB] transition-transform duration-200 ease-out group-hover:-translate-y-1">
+                      <Upload className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <p className="text-sm font-semibold text-[#0F172A] sm:text-base">
+                      Drop a screenshot here, or click to browse
+                    </p>
+                    <p className="mt-1 text-xs text-[#475569]">
+                      Supports JPEG, PNG, or WebP up to 4 MB
+                    </p>
+                  </button>
+                ) : (
+                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-4">
+                        {imagePreview && (
+                          <img
+                            src={imagePreview}
+                            alt="Selected screenshot preview"
+                            className="h-16 w-16 shrink-0 rounded-lg border border-slate-200 bg-white object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#0F172A]">
+                            {imageFile.name}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#475569]">
+                            {formatFileSize(imageFile.size)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={handleRemoveImage}
+                        className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {fileError && (
+                  <div
+                    role="alert"
+                    className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#DC2626] sm:text-sm"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{fileError}</span>
+                  </div>
+                )}
               </div>
             )}
 
-            {fileError && (
-              <div
-                role="alert"
-                className="mt-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700"
+            <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+              <button
+                type="button"
+                onClick={onSubmit}
+                disabled={!canSubmit}
+                className="btn-sheen inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2563EB] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#1D4ED8] hover:shadow-[0_10px_25px_-5px_rgba(37,99,235,0.45)] focus:ring-4 focus:ring-[#2563EB]/30 focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:hover:translate-y-0 disabled:hover:shadow-none sm:w-auto"
               >
-                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{fileError}</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+                <SearchCheck className="h-5 w-5" aria-hidden="true" />
+                <span>{isLoading ? 'Checking...' : 'Check now'}</span>
+              </button>
 
-      <button
-        type="button"
-        onClick={onSubmit}
-        disabled={!canSubmit}
-        className="mt-6 flex min-h-13 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-indigo-600 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-600/25 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none sm:text-lg"
-      >
-        <SearchCheck className="h-5 w-5" aria-hidden="true" />
-        <span>{isLoading ? 'Checking...' : 'Check for Scam'}</span>
-      </button>
+              <p className="flex items-center gap-1.5 text-xs font-medium text-[#475569]">
+                <Lock className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                <span>Secure and anonymous check • Nothing is stored</span>
+              </p>
+            </div>
+
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[#475569]">Try a sample:</span>
+                {SAMPLE_SCAMS.map((sample) => (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => handleSampleClick(sample.text)}
+                    className="cursor-pointer rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1 text-xs font-medium text-[#1E40AF] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </ScrollReveal>
+      </div>
     </section>
   )
 }
