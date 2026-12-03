@@ -234,7 +234,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
             </div>
           )}
 
-          <p className="text-base leading-relaxed text-[#0F172A] sm:text-lg">{result.summary}</p>
+          <p className="break-words text-base leading-relaxed text-[#0F172A] sm:text-lg">{result.summary}</p>
 
           {hasAnySignal && (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -302,7 +302,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white">
                         {index + 1}
                       </span>
-                      <p className="pt-0.5 text-sm leading-relaxed font-medium text-[#0F172A] sm:text-base">
+                      <p className="pt-0.5 break-words text-sm leading-relaxed font-medium text-[#0F172A] sm:text-base">
                         {step}
                       </p>
                     </li>
@@ -315,18 +315,18 @@ export default function VerdictDashboard({ result, language = 'English', onReset
           {result.shareableWarning && (
             <div className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:p-5">
               <p className="text-sm font-bold text-[#0F172A]">Warn Your Family</p>
-              <p className="mt-2 rounded-lg border border-slate-200 bg-white p-3.5 text-sm leading-relaxed text-[#475569]">
+              <p className="mt-2 break-words rounded-lg border border-slate-200 bg-white p-3.5 text-sm leading-relaxed text-[#475569]">
                 {result.shareableWarning}
               </p>
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-6">
+          <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:flex-wrap sm:items-center">
             {speechSupported && (
               <button
                 type="button"
                 onClick={handleToggleSpeech}
-                className={`group inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${
+                className={`group inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:w-auto ${
                   isSpeaking
                     ? 'border-[#2563EB] bg-[#2563EB] text-white'
                     : 'border-[#BFDBFE] bg-white text-[#0F172A] hover:border-[#2563EB] hover:bg-[#EFF6FF]'
@@ -357,7 +357,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                 <button
                   type="button"
                   onClick={handleCopyWarning}
-                  className={`group inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${
+                  className={`group inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:w-auto ${
                     copied
                       ? 'border-emerald-300 bg-[#ECFDF5] text-[#059669]'
                       : 'border-slate-300 bg-white text-[#0F172A] hover:border-[#2563EB] hover:bg-[#EFF6FF]'
@@ -386,7 +386,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                   href={`https://wa.me/?text=${encodeURIComponent(result.shareableWarning)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#047857] hover:shadow-md active:scale-[0.98]"
+                  className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-[transform,background-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#047857] hover:shadow-md active:scale-[0.98] sm:w-auto"
                 >
                   <MessageCircle
                     className="h-4 w-4 transition-transform duration-200 group-hover:scale-110"
@@ -400,7 +400,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
             <button
               type="button"
               onClick={handleResetClick}
-              className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB] hover:shadow-md active:scale-[0.98] sm:ml-auto"
+              className="group inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-[transform,border-color,background-color,color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB] hover:shadow-md active:scale-[0.98] sm:ml-auto sm:w-auto"
             >
               <RotateCcw
                 className="h-4 w-4 transition-transform duration-200 group-hover:scale-110"

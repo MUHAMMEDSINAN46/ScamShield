@@ -107,7 +107,7 @@ export default function InfoSections() {
       <section id="how-it-works" className="bg-[#F8FAFC] py-16 px-4 sm:px-6">
         <div className="mx-auto max-w-5xl">
           <ScrollReveal direction="up">
-            <h2 className="text-center text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h2 className="text-center text-[clamp(1.5rem,3.2vw,1.875rem)] font-bold tracking-tight text-[#0F172A]">
               How it works
             </h2>
           </ScrollReveal>
@@ -132,7 +132,7 @@ export default function InfoSections() {
       <section id="stay-safe" className="bg-[#FFFFFF] py-16 px-4 sm:px-6">
         <div className="mx-auto max-w-5xl">
           <ScrollReveal direction="up">
-            <h2 className="text-center text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h2 className="text-center text-[clamp(1.5rem,3.2vw,1.875rem)] font-bold tracking-tight text-[#0F172A]">
               Learn how to stay safe
             </h2>
           </ScrollReveal>
@@ -156,7 +156,7 @@ export default function InfoSections() {
       <section id="faq" className="bg-[#F8FAFC] py-16 px-4 sm:px-6">
         <div className="mx-auto max-w-3xl">
           <ScrollReveal direction="up">
-            <h2 className="text-center text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h2 className="text-center text-[clamp(1.5rem,3.2vw,1.875rem)] font-bold tracking-tight text-[#0F172A]">
               Frequently asked questions about ScamShield
             </h2>
           </ScrollReveal>

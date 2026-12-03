@@ -81,7 +81,7 @@ export default function Header({ language, onLanguageChange, isLoading = false }
               value={language}
               disabled={isLoading}
               onChange={(e) => onLanguageChange(e.target.value)}
-              className="cursor-pointer rounded-full border border-white/20 bg-white/10 py-1.5 pr-7 pl-8 text-sm font-medium text-white transition-all duration-200 ease-out hover:border-[#06B6D4]/70 hover:bg-white/15 hover:shadow-[0_0_12px_rgba(6,182,212,0.35)] focus:border-[#06B6D4] focus:ring-2 focus:ring-[#06B6D4]/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 cursor-pointer rounded-full border border-white/20 bg-white/10 py-2 pr-7 pl-8 text-sm font-medium text-white transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[#06B6D4]/70 hover:bg-white/15 hover:shadow-[0_0_12px_rgba(6,182,212,0.35)] focus:border-[#06B6D4] focus:ring-2 focus:ring-[#06B6D4]/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               {LANGUAGES.map((lang) => (
                 <option key={lang} value={lang} className="bg-white text-[#0F172A]">

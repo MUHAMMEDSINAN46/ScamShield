@@ -54,7 +54,7 @@ export default function ScrollReveal({
     <div
       ref={ref}
       style={{ transitionDelay: isVisible ? `${delay}ms` : '0ms' }}
-      className={`transition-all duration-700 ease-out ${
+      className={`transition-[opacity,transform] duration-500 ease-out will-change-[opacity,transform] ${
         isVisible ? 'opacity-100 translate-y-0 translate-x-0 scale-100' : hiddenClass
       } ${className}`}
     >
