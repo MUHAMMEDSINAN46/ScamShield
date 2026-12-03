@@ -1,0 +1,182 @@
+import { GoogleGenAI, Type } from '@google/genai'
+import { extractSignals } from './_heuristics.js'
+
+const MAX_TEXT_LENGTH = 5000
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const ALLOWED_LANGUAGES = ['English', 'Hindi', 'Malayalam']
+
+const RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    verdict: {
+      type: Type.STRING,
+      enum: ['Safe', 'Suspicious', 'High-Risk'],
+    },
+    riskScore: {
+      type: Type.INTEGER,
+    },
+    scamType: {
+      type: Type.STRING,
+    },
+    summary: {
+      type: Type.STRING,
+    },
+    redFlags: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          phrase: { type: Type.STRING },
+          reason: { type: Type.STRING },
+        },
+        required: ['phrase', 'reason'],
+      },
+    },
+    whatToDoNext: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    shareableWarning: {
+      type: Type.STRING,
+    },
+  },
+  required: [
+    'verdict',
+    'riskScore',
+    'scamType',
+    'summary',
+    'redFlags',
+    'whatToDoNext',
+    'shareableWarning',
+  ],
+}
+
+function isRateLimitError(error) {
+  if (!error) return false
+  if (error.status === 429 || error.code === 429) return true
+  const message = typeof error.message === 'string' ? error.message : ''
+  return /\b429\b|rate.?limit|quota|resource.?exhausted/i.test(message)
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed.' })
+  }
+
+  try {
+    const { text, imageBase64, mimeType, language } = req.body || {}
+    const trimmedText = typeof text === 'string' ? text.trim() : ''
+    const hasImage = typeof imageBase64 === 'string' && imageBase64.trim().length > 0
+
+    if (!trimmedText && !hasImage) {
+      return res.status(400).json({ error: 'Please provide a message or screenshot to analyze.' })
+    }
+
+    if (trimmedText.length > MAX_TEXT_LENGTH) {
+      return res.status(400).json({ error: 'Message text must be 5,000 characters or fewer.' })
+    }
+
+    let cleanBase64 = ''
+    let resolvedMimeType = 'image/jpeg'
+
+    if (hasImage) {
+      const dataUrlMatch = imageBase64.trim().match(/^data:([^;]+);base64,(.*)$/s)
+      const extractedMime = dataUrlMatch ? dataUrlMatch[1].toLowerCase() : null
+      cleanBase64 = (dataUrlMatch ? dataUrlMatch[2] : imageBase64.trim()).replace(/\s+/g, '')
+      resolvedMimeType = (typeof mimeType === 'string' && mimeType.trim()
+        ? mimeType.trim().toLowerCase()
+        : extractedMime || 'image/jpeg')
+
+      if (!ALLOWED_MIME_TYPES.includes(resolvedMimeType)) {
+        return res.status(400).json({
+          error: 'Unsupported image format. Please upload a JPEG, PNG, or WebP image.',
+        })
+      }
+
+      const decodedBytes = Buffer.from(cleanBase64, 'base64').byteLength
+      if (decodedBytes > MAX_IMAGE_BYTES) {
+        return res.status(413).json({
+          error: 'Image too large. Please upload a screenshot under 4 MB.',
+        })
+      }
+    }
+
+    const selectedLanguage = ALLOWED_LANGUAGES.includes(language) ? language : 'English'
+    const detectedSignals = extractSignals(trimmedText)
+    const hasSignals =
+      detectedSignals.urls.length > 0 ||
+      detectedSignals.shortenedUrls.length > 0 ||
+      detectedSignals.upiTriggers.length > 0 ||
+      detectedSignals.urgencyTriggers.length > 0
+
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+
+    const promptParts = [
+      'You are a cybersecurity and scam-detection assistant helping everyday users and older relatives spot phishing, fake delivery SMS, spoofed UPI/payment links, KYC fraud, and suspicious WhatsApp forwards.',
+      `Write all explanations (scamType, summary, redFlags reasons, whatToDoNext, and shareableWarning) in ${selectedLanguage}. Keep the verdict field strictly in English as "Safe", "Suspicious", or "High-Risk".`,
+      'Provide a riskScore integer from 0 to 100, a plain-language 1-2 sentence summary, specific redFlags with exact phrases and reasons, exactly 3 simple elder-friendly whatToDoNext action steps, and a short 2-line shareableWarning suitable for forwarding to family on WhatsApp.',
+    ]
+
+    if (hasSignals) {
+      promptParts.push(
+        `Heuristic pre-scan detected the following signals in the text (inspect these carefully for obfuscated links, shortened URLs, or UPI/KYC traps): ${JSON.stringify(detectedSignals)}`,
+      )
+    }
+
+    const contents = [promptParts.join('\n\n')]
+
+    if (trimmedText) {
+      contents.push(`Message content:\n${trimmedText}`)
+    }
+
+    if (hasImage) {
+      contents.push({
+        inlineData: {
+          data: cleanBase64,
+          mimeType: resolvedMimeType,
+        },
+      })
+    }
+
+    const config = {
+      responseMimeType: 'application/json',
+      responseSchema: RESPONSE_SCHEMA,
+    }
+
+    let response
+    try {
+      response = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents,
+        config,
+      })
+    } catch (primaryError) {
+      if (isRateLimitError(primaryError)) {
+        return res.status(429).json({
+          error: 'Too many requests. Please wait a moment and try again.',
+        })
+      }
+      response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents,
+        config,
+      })
+    }
+
+    const parsed = JSON.parse(response.text)
+    return res.status(200).json({
+      ...parsed,
+      detectedSignals,
+    })
+  } catch (error) {
+    if (isRateLimitError(error)) {
+      return res.status(429).json({
+        error: 'Too many requests. Please wait a moment and try again.',
+      })
+    }
+    return res.status(500).json({
+      error: 'Unable to complete analysis right now. Please try again.',
+    })
+  }
+}

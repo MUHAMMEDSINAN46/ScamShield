@@ -1,0 +1,44 @@
+# ScamShield
+
+An AI-powered scam and phishing detector built to help everyday users and older relatives spot suspicious SMS messages, WhatsApp forwards, fake delivery alerts, KYC traps, and spoofed UPI/payment links in seconds.
+
+## Problem
+
+Fraudulent SMS messages, fake parcel delivery links, urgent bank KYC alerts, and UPI cashback traps rely on urgency and confusion to trick people—especially older adults—into clicking malicious links or sharing PINs and OTPs. ScamShield translates suspicious messages and screenshots into clear, plain-language safety reports with actionable next steps.
+
+## Key Features
+
+- **Multimodal Analysis:** Paste suspicious text/links or upload a screenshot (JPEG, PNG, WebP up to 4 MB) for combined visual and text inspection.
+- **Heuristic Pre-Scan:** Server-side detection of URLs, URL shorteners (`bit.ly`, `tinyurl.com`, etc.), UPI/payment triggers, and urgency tactics before AI analysis.
+- **Multilingual Support:** Explanations, red-flag reasons, next steps, and family warnings in **English**, **Hindi**, and **Malayalam**.
+- **Elder-Friendly Verdict Dashboard:** High-contrast `Safe`, `Suspicious`, and `High-Risk` verdicts, a `0–100` risk meter, highlighted red-flag phrases, and a 3-step **What To Do Next** checklist.
+- **Read-Aloud Accessibility:** Built-in `SpeechSynthesis` toggle to read the verdict, summary, and action steps aloud.
+- **One-Click Family Warnings:** Copy a short warning or share it directly on WhatsApp to alert family members.
+
+## Tech Stack
+
+- **Frontend:** React, Vite, Tailwind CSS, Lucide React
+- **Backend:** Vercel Serverless Functions (`/api/health.js`, `/api/analyze.js`)
+- **AI:** Google Gemini (`@google/genai`) with structured JSON schema output
+
+## Local Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Create `.env.local` in the project root (see `.env.example`):
+   ```env
+   GEMINI_API_KEY=your_api_key_here
+   ```
+
+3. Start the development server (includes local `/api/*` routing):
+   ```bash
+   npm run dev
+   ```
+
+4. Build for production:
+   ```bash
+   npm run build
+   ```
