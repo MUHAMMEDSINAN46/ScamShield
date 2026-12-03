@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Globe, ShieldCheck } from 'lucide-react'
+import { getUiCopy } from '../utils/uiTranslations'
 
 const LANGUAGES = ['English', 'Hindi', 'Malayalam']
 
 export default function Header({ language, onLanguageChange, isLoading = false }) {
+  const t = getUiCopy(language)
   const [isScrolled, setIsScrolled] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
 
@@ -51,19 +53,19 @@ export default function Header({ language, onLanguageChange, isLoading = false }
             href="#how-it-works"
             className="relative py-1 text-sm font-medium text-[#CBD5E1] transition-colors duration-200 ease-out hover:text-white after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-[#06B6D4] after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100"
           >
-            How it works
+            {t.navHowItWorks}
           </a>
           <a
             href="#stay-safe"
             className="relative py-1 text-sm font-medium text-[#CBD5E1] transition-colors duration-200 ease-out hover:text-white after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-[#06B6D4] after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100"
           >
-            Stay safe
+            {t.navStaySafe}
           </a>
           <a
             href="#faq"
             className="relative py-1 text-sm font-medium text-[#CBD5E1] transition-colors duration-200 ease-out hover:text-white after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-[#06B6D4] after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100"
           >
-            FAQ
+            {t.navFaq}
           </a>
         </nav>
 

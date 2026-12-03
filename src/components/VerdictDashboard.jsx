@@ -7,6 +7,7 @@ import {
   Copy,
   CreditCard,
   Flag,
+  Info,
   Link2,
   MessageCircle,
   RotateCcw,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import ScrollReveal from './ScrollReveal'
 import EmergencyRecovery from './EmergencyRecovery'
+import { getLocalizedLanguageName, getUiCopy } from '../utils/uiTranslations'
 
 const SPEECH_LANG_MAP = {
   English: 'en-IN',
@@ -54,7 +56,14 @@ const VERDICT_THEMES = {
   },
 }
 
-export default function VerdictDashboard({ result, language = 'English', onReset }) {
+export default function VerdictDashboard({
+  result,
+  resultLanguage = 'English',
+  uiLanguage = 'English',
+  onReset,
+}) {
+  const t = getUiCopy(uiLanguage)
+  const languageMismatch = uiLanguage !== resultLanguage
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [copied, setCopied] = useState(false)
   const [isRecoveryOpen, setIsRecoveryOpen] = useState(false)
@@ -122,7 +131,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
       ].filter(Boolean)
 
       const utterance = new SpeechSynthesisUtterance(parts.join(' '))
-      utterance.lang = SPEECH_LANG_MAP[language] || 'en-IN'
+      utterance.lang = SPEECH_LANG_MAP[resultLanguage] || 'en-IN'
       utterance.onend = () => setIsSpeaking(false)
       utterance.onerror = () => setIsSpeaking(false)
 
@@ -188,7 +197,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
 
             <div className="w-full sm:w-48">
               <div className="mb-1.5 flex items-center justify-between text-xs font-semibold sm:text-sm">
-                <span className="text-[#475569]">Risk Score</span>
+                <span className="text-[#475569]">{t.riskScore}</span>
                 <span className={theme.scoreText}>{clampedScore} / 100</span>
               </div>
               <div
@@ -196,7 +205,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                 aria-valuenow={clampedScore}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Risk Score"
+                aria-label={t.riskScore}
                 className="h-2.5 w-full overflow-hidden rounded-full bg-white/90 ring-1 ring-slate-200"
               >
                 <div
@@ -205,13 +214,24 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                 />
               </div>
               <p className="mt-1.5 text-xs leading-snug text-[#475569]">
-                AI-assisted risk estimate. This score is an indicator, not a verified probability or a guarantee that a message is safe.
+                {t.riskDisclaimer}
               </p>
             </div>
           </div>
         </div>
 
         <div className="px-5 py-6 sm:px-8">
+          {languageMismatch && (
+            <div
+              role="status"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-xs leading-relaxed text-[#1E40AF] sm:text-sm"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {t.languageMismatchNotice(getLocalizedLanguageName(uiLanguage, resultLanguage))}
+              </span>
+            </div>
+          )}
           {showEmergencyCallout && (
             <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-xl border border-red-200 bg-[#FEF2F2] p-4 sm:flex-row sm:items-center">
               <div className="flex items-center gap-2.5">
@@ -262,7 +282,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
           <div className="mt-6 border-t border-slate-100 pt-6">
             <div className="flex items-center gap-2">
               <Flag className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
-              <h2 className="text-lg font-bold text-[#0F172A]">Highlighted Red Flags</h2>
+              <h2 className="text-lg font-bold text-[#0F172A]">{t.highlightedRedFlags}</h2>
             </div>
 
             {redFlags.length > 0 ? (
@@ -286,7 +306,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
               <div className="mt-3.5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-[#ECFDF5] p-4 text-emerald-900">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" aria-hidden="true" />
                 <p className="text-sm font-medium sm:text-base">
-                  No major scam red flags were found in this message.
+                  {t.noRedFlags}
                 </p>
               </div>
             )}
@@ -294,7 +314,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
 
           {steps.length > 0 && (
             <div className="mt-6 border-t border-slate-100 pt-6">
-              <h2 className="text-lg font-bold text-[#0F172A]">What To Do Next</h2>
+              <h2 className="text-lg font-bold text-[#0F172A]">{t.whatToDoNext}</h2>
               <ol className="mt-3.5 space-y-3">
                 {steps.map((step, index) => (
                   <ScrollReveal key={`${step}-${index}`} direction="up" delay={index * 80}>
@@ -314,7 +334,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
 
           {result.shareableWarning && (
             <div className="mt-6 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:p-5">
-              <p className="text-sm font-bold text-[#0F172A]">Warn Your Family</p>
+              <p className="text-sm font-bold text-[#0F172A]">{t.warnYourFamily}</p>
               <p className="mt-2 break-words rounded-lg border border-slate-200 bg-white p-3.5 text-sm leading-relaxed text-[#475569]">
                 {result.shareableWarning}
               </p>
@@ -338,7 +358,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                       className="h-4 w-4 fill-current transition-transform duration-200 group-hover:scale-110"
                       aria-hidden="true"
                     />
-                    <span>Stop Reading</span>
+                    <span>{t.stopReading}</span>
                   </>
                 ) : (
                   <>
@@ -346,7 +366,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                       className="h-4 w-4 text-[#2563EB] transition-transform duration-200 group-hover:scale-110"
                       aria-hidden="true"
                     />
-                    <span>Read Aloud</span>
+                    <span>{t.readAloud}</span>
                   </>
                 )}
               </button>
@@ -369,7 +389,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                         className="h-4 w-4 transition-transform duration-200 group-hover:scale-110"
                         aria-hidden="true"
                       />
-                      <span>Copied!</span>
+                      <span>{t.copied}</span>
                     </>
                   ) : (
                     <>
@@ -377,7 +397,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                         className="h-4 w-4 text-[#2563EB] transition-transform duration-200 group-hover:scale-110"
                         aria-hidden="true"
                       />
-                      <span>{copyError ? 'Copy failed' : 'Copy Warning'}</span>
+                      <span>{copyError ? t.copyFailed : t.copyWarning}</span>
                     </>
                   )}
                 </button>
@@ -392,7 +412,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                     className="h-4 w-4 transition-transform duration-200 group-hover:scale-110"
                     aria-hidden="true"
                   />
-                  <span>Share on WhatsApp</span>
+                  <span>{t.shareWhatsApp}</span>
                 </a>
               </>
             )}
@@ -406,7 +426,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                 className="h-4 w-4 transition-transform duration-200 group-hover:scale-110"
                 aria-hidden="true"
               />
-              <span>Check Another Message</span>
+              <span>{t.checkAnother}</span>
             </button>
           </div>
         </div>

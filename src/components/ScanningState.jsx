@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Shield } from 'lucide-react'
+import { getUiCopy } from '../utils/uiTranslations'
 
 const STEPS = [
   'Checking links and sender patterns...',
@@ -7,7 +8,8 @@ const STEPS = [
   'Generating your safety report...',
 ]
 
-export default function ScanningState() {
+export default function ScanningState({ language = 'English' }) {
+  const t = getUiCopy(language)
   const [stepIndex, setStepIndex] = useState(0)
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function ScanningState() {
           />
         </div>
 
-        <h2 className="text-xl font-bold text-[#0F172A]">Analyzing for scam signals...</h2>
+        <h2 className="text-xl font-bold text-[#0F172A]">{t.analyzingTitle}</h2>
 
         <p className="mt-2 text-sm font-medium text-[#2563EB] sm:text-base">{STEPS[stepIndex]}</p>
 

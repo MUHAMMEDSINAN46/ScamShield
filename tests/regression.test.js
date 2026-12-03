@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import analyzeHandler from '../api/analyze.js'
 import { extractSignals } from '../api/_heuristics.js'
+import { getLocalizedLanguageName, getUiCopy } from '../src/utils/uiTranslations.js'
 
 function createMockRes() {
   return {
@@ -267,4 +268,15 @@ test('security regression: vercel.json headers and zero secret/PII leakage in er
   assert.equal(joinedLogs.includes(secretText), false)
   assert.equal(joinedLogs.includes('FAKE_SECRET_GEMINI_KEY_VALUE'), false)
   assert.equal(joinedLogs.includes('198.51.100.99'), false)
+})
+
+test('uiTranslations provides localized UI copy and mismatch notice without API calls', () => {
+  const en = getUiCopy('English')
+  const hi = getUiCopy('Hindi')
+  const ml = getUiCopy('Malayalam')
+
+  assert.notEqual(en.riskScore, hi.riskScore)
+  assert.notEqual(en.riskScore, ml.riskScore)
+  assert.ok(en.languageMismatchNotice(getLocalizedLanguageName('English', 'Hindi')).includes('Hindi'))
+  assert.ok(ml.languageMismatchNotice(getLocalizedLanguageName('Malayalam', 'Hindi')).includes('ഹിന്ദി'))
 })

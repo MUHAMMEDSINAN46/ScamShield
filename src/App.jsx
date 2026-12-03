@@ -171,6 +171,7 @@ function App() {
             onImageRemove={handleImageRemove}
             onSubmit={handleAnalyze}
             isLoading={isLoading}
+            language={language}
           />
         </div>
 
@@ -197,11 +198,16 @@ function App() {
                 </div>
               )}
 
-              {isLoading && <ScanningState />}
+              {isLoading && <ScanningState language={language} />}
 
               {!isLoading && result && (
                 <div ref={dashboardRef}>
-                  <VerdictDashboard result={result} language={resultLanguage} onReset={handleReset} />
+                  <VerdictDashboard
+                    result={result}
+                    resultLanguage={resultLanguage}
+                    uiLanguage={language}
+                    onReset={handleReset}
+                  />
                 </div>
               )}
             </div>

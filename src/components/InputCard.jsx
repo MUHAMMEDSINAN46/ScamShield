@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { SAMPLE_SCAMS } from '../utils/sampleScams'
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_RAW_IMAGE_BYTES } from '../utils/optimizeImage'
+import { getUiCopy } from '../utils/uiTranslations'
 import ScrollReveal from './ScrollReveal'
 
 const MAX_TEXT_LENGTH = 5000
@@ -36,7 +37,9 @@ export default function InputCard({
   onImageRemove,
   onSubmit,
   isLoading = false,
+  language = 'English',
 }) {
+  const t = getUiCopy(language)
   const fileInputRef = useRef(null)
   const heroRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -163,7 +166,7 @@ export default function InputCard({
                   : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
               }`}
             >
-              Check a message
+              {t.tabMessage}
             </button>
 
             <button
@@ -178,7 +181,7 @@ export default function InputCard({
                   : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
               }`}
             >
-              Check a screenshot
+              {t.tabScreenshot}
             </button>
           </div>
 
@@ -187,7 +190,7 @@ export default function InputCard({
           </p>
 
           <h1 className="mt-2 text-[clamp(1.875rem,5vw,3rem)] font-extrabold tracking-tight text-white">
-            Is this message safe?
+            {t.heroTitle}
           </h1>
 
           <p className="mx-auto mt-3 max-w-2xl text-base text-[#CBD5E1] sm:text-lg">
@@ -206,7 +209,7 @@ export default function InputCard({
                     className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]"
                   >
                     <MessageSquareWarning className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
-                    <span>Paste suspicious text or link</span>
+                    <span>{t.pasteLabel}</span>
                   </label>
 
                   <button
@@ -216,7 +219,7 @@ export default function InputCard({
                     className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#475569] transition-colors duration-200 hover:bg-slate-100 hover:text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Clear</span>
+                    <span>{t.clear}</span>
                   </button>
                 </div>
 
@@ -241,7 +244,7 @@ export default function InputCard({
               <div>
                 <div className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
                   <ImageIcon className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
-                  <span>Upload a suspicious screenshot</span>
+                  <span>{t.uploadLabel}</span>
                 </div>
 
                 <input
@@ -358,7 +361,7 @@ export default function InputCard({
                 className="btn-sheen inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2563EB] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#1D4ED8] hover:shadow-[0_10px_25px_-5px_rgba(37,99,235,0.45)] focus:ring-4 focus:ring-[#2563EB]/30 focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:hover:translate-y-0 disabled:hover:shadow-none sm:w-auto"
               >
                 <SearchCheck className="h-5 w-5" aria-hidden="true" />
-                <span>{isLoading ? 'Checking...' : 'Check now'}</span>
+                <span>{isLoading ? t.checking : t.checkNow}</span>
               </button>
 
               <p className="flex items-center gap-1.5 text-xs font-medium text-[#475569]">
@@ -369,7 +372,7 @@ export default function InputCard({
 
             <div className="mt-5 border-t border-slate-100 pt-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-[#475569]">Try a sample:</span>
+                <span className="text-xs font-semibold text-[#475569]">{t.trySample}</span>
                 {SAMPLE_SCAMS.map((sample) => (
                   <button
                     key={sample.id}
