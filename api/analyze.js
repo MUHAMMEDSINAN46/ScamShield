@@ -1,7 +1,8 @@
 import { GoogleGenAI, Type } from '@google/genai'
 import { extractSignals } from './_heuristics.js'
+import { getSafeErrorMeta, logEvent } from './_logger.js'
 import { enforceRateLimit } from './_rateLimit.js'
-import { validateAndNormalizeAnalysis } from './_validateResponse.js'
+import { AIResponseValidationError, validateAndNormalizeAnalysis } from './_validateResponse.js'
 
 const MAX_TEXT_LENGTH = 5000
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -77,18 +78,19 @@ function isRateLimitError(error) {
   return /\b429\b|rate.?limit|quota|resource.?exhausted/i.test(message)
 }
 
-export default async function handler(req, res) {
+export default async function handler(req, res, deps = {}) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed.' })
   }
 
-  const allowed = await enforceRateLimit(req, res)
+  const allowed = await enforceRateLimit(req, res, deps.limiterOverride || null)
   if (!allowed) {
     return
   }
 
   try {
-    const { text, imageBase64, mimeType, language } = req.body || {}
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
+    const { text, imageBase64, mimeType, language } = body
     const trimmedText = typeof text === 'string' ? text.trim() : ''
     const hasImage = typeof imageBase64 === 'string' && imageBase64.trim().length > 0
 
@@ -117,10 +119,19 @@ export default async function handler(req, res) {
         })
       }
 
+      if (!cleanBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleanBase64)) {
+        return res.status(400).json({
+          error: 'Invalid image data. Please upload a valid JPEG, PNG, or WebP screenshot.',
+        })
+      }
+
       const decodedBytes = Buffer.from(cleanBase64, 'base64').byteLength
-      if (decodedBytes > MAX_IMAGE_BYTES) {
-        return res.status(413).json({
-          error: 'Image too large. Please upload a screenshot under 4 MB.',
+      if (decodedBytes === 0 || decodedBytes > MAX_IMAGE_BYTES) {
+        return res.status(decodedBytes === 0 ? 400 : 413).json({
+          error:
+            decodedBytes === 0
+              ? 'Invalid image data. Please upload a valid JPEG, PNG, or WebP screenshot.'
+              : 'Image too large. Please upload a screenshot under 4 MB.',
         })
       }
     }
@@ -135,7 +146,17 @@ export default async function handler(req, res) {
       detectedSignals.phoneNumbers.length > 0 ||
       detectedSignals.upiIds.length > 0
 
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+    const geminiApiKey = process.env.GEMINI_API_KEY?.trim()
+    if (!geminiApiKey && !deps.createAiClient) {
+      logEvent('error', 'missing_env_config', { missingVars: ['GEMINI_API_KEY'] })
+      return res.status(503).json({
+        error: 'The analysis service is temporarily unavailable. Please try again shortly.',
+      })
+    }
+
+    const ai = deps.createAiClient
+      ? deps.createAiClient(geminiApiKey)
+      : new GoogleGenAI({ apiKey: geminiApiKey })
 
     const systemInstruction = [
       'You are ScamShield, a cybersecurity and scam-detection assistant helping everyday users and older relatives spot phishing, fake delivery SMS, spoofed UPI/payment links, KYC fraud, and suspicious WhatsApp forwards.',
@@ -190,10 +211,16 @@ export default async function handler(req, res) {
       })
     } catch (primaryError) {
       if (isRateLimitError(primaryError)) {
+        logEvent('warn', 'gemini_rate_limited', { model: 'gemini-3.8-flash' })
         return res.status(429).json({
           error: 'Too many requests. Please wait a moment and try again.',
         })
       }
+      logEvent('warn', 'gemini_primary_fallback', {
+        primaryModel: 'gemini-3.8-flash',
+        fallbackModel: 'gemini-3.5-flash-lite',
+        ...getSafeErrorMeta(primaryError),
+      })
       response = await ai.models.generateContent({
         model: 'gemini-3.5-flash-lite',
         contents,
@@ -238,9 +265,15 @@ export default async function handler(req, res) {
     })
   } catch (error) {
     if (isRateLimitError(error)) {
+      logEvent('warn', 'gemini_rate_limited', { stage: 'handler' })
       return res.status(429).json({
         error: 'Too many requests. Please wait a moment and try again.',
       })
+    }
+    if (error instanceof AIResponseValidationError) {
+      logEvent('error', 'ai_response_validation_failed', { reason: error.message })
+    } else {
+      logEvent('error', 'analyze_handler_error', getSafeErrorMeta(error))
     }
     return res.status(500).json({
       error: 'Unable to complete analysis right now. Please try again.',

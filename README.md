@@ -43,7 +43,15 @@ Fraudulent SMS messages, fake parcel delivery links, urgent bank KYC alerts, and
    npm run dev
    ```
 
-4. Build for production:
+4. Run tests, lint, and build for production:
    ```bash
+   npm test
+   npm run lint
    npm run build
    ```
+
+## Known Limitations
+
+- **Image Payload Size on Vercel:** Vercel Serverless Functions enforce a 4.5 MB HTTP request body limit. Because screenshots are Base64-encoded (~33% overhead), images larger than ~3.3 MB may trigger a platform `413` error even though the raw file limit is 4 MB.
+- **Shared IP Rate Limiting:** `/api/analyze` limits requests to 10 per 60 seconds per IP address; users behind shared NAT/corporate networks share that bucket.
+- **AI Risk Score:** The `0–100` risk score is an AI-assisted indicator, not a verified probability or guarantee.

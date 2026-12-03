@@ -41,7 +41,8 @@ export default function InputCard({
   const [fileError, setFileError] = useState('')
   const [spotlightActive, setSpotlightActive] = useState(false)
 
-  const canSubmit = !isLoading && (text.trim().length > 0 || Boolean(imageFile))
+  const canSubmit =
+    !isLoading && (activeTab === 'text' ? text.trim().length > 0 : Boolean(imageFile))
 
   function handleHeroMouseMove(e) {
     const heroEl = heroRef.current

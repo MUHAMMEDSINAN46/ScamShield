@@ -1,15 +1,17 @@
-import { GoogleGenAI } from '@google/genai'
-
 export default async function handler(req, res) {
-  const apiKey = process.env.GEMINI_API_KEY
-
-  if (apiKey) {
-    new GoogleGenAI({ apiKey })
+  if (req.method !== 'GET') {
+    return res.status(405).json({ error: 'Method not allowed.' })
   }
+
+  const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim())
+  const rateLimitConfigured = Boolean(
+    process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim(),
+  )
 
   return res.status(200).json({
     status: 'ok',
-    geminiConfigured: Boolean(apiKey),
+    geminiConfigured,
+    rateLimitConfigured,
     timestamp: new Date().toISOString(),
   })
 }

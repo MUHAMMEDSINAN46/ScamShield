@@ -14,12 +14,21 @@ function App() {
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [language, setLanguage] = useState('English')
+  const [resultLanguage, setResultLanguage] = useState('English')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
 
   const inputRef = useRef(null)
   const dashboardRef = useRef(null)
+  const inFlightRef = useRef(false)
+  const abortControllerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -58,8 +67,18 @@ function App() {
   }
 
   async function handleAnalyze() {
-    if (isLoading) return
-    if (!text.trim() && !imageFile) return
+    if (inFlightRef.current || isLoading) return
+
+    const isTextMode = activeTab === 'text'
+    const trimmedText = isTextMode ? text.trim() : ''
+    const selectedImage = !isTextMode ? imageFile : null
+
+    if (!trimmedText && !selectedImage) return
+
+    inFlightRef.current = true
+    const requestLanguage = language
+    const controller = new AbortController()
+    abortControllerRef.current = controller
 
     setIsLoading(true)
     setError('')
@@ -69,23 +88,33 @@ function App() {
       let imageBase64 = ''
       let mimeType = ''
 
-      if (imageFile) {
-        const converted = await fileToBase64(imageFile)
+      if (selectedImage) {
+        const converted = await fileToBase64(selectedImage)
         imageBase64 = converted.imageBase64
         mimeType = converted.mimeType
       }
 
       const data = await analyzeMessage({
-        text: text.trim(),
+        text: trimmedText,
         imageBase64,
         mimeType,
-        language,
+        language: requestLanguage,
+        signal: controller.signal,
       })
 
+      setResultLanguage(requestLanguage)
       setResult(data)
     } catch (err) {
+      if (err?.name === 'AbortError') return
+      if (import.meta.env.DEV) {
+        console.error('[ScamShield] Analysis failed:', err)
+      }
       setError(err.message || 'Unable to complete analysis right now. Please try again.')
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+      }
+      inFlightRef.current = false
       setIsLoading(false)
     }
   }
@@ -94,7 +123,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#0f172a] flex flex-col">
-      <Header language={language} onLanguageChange={setLanguage} />
+      <Header language={language} onLanguageChange={setLanguage} isLoading={isLoading} />
 
       <main className="flex-1">
         <div ref={inputRef}>
@@ -139,7 +168,7 @@ function App() {
 
               {!isLoading && result && (
                 <div ref={dashboardRef}>
-                  <VerdictDashboard result={result} language={language} onReset={handleReset} />
+                  <VerdictDashboard result={result} language={resultLanguage} onReset={handleReset} />
                 </div>
               )}
             </div>

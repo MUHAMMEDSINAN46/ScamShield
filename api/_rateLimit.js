@@ -1,5 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
+import { getSafeErrorMeta, logEvent } from './_logger.js'
 
 const RATE_LIMIT_MAX_REQUESTS = 10
 const RATE_LIMIT_WINDOW_MS = 60_000
@@ -98,6 +99,12 @@ export async function enforceRateLimit(req, res, limiterOverride = null) {
 
   if (!ratelimit) {
     if (isVercelOrProduction()) {
+      logEvent('error', 'rate_limit_unconfigured', {
+        missingVars: [
+          !process.env.UPSTASH_REDIS_REST_URL?.trim() ? 'UPSTASH_REDIS_REST_URL' : null,
+          !process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ? 'UPSTASH_REDIS_REST_TOKEN' : null,
+        ].filter(Boolean),
+      })
       res.status(503).json({
         error: 'Service temporarily unavailable. Rate limiting is not configured.',
       })
@@ -120,7 +127,8 @@ export async function enforceRateLimit(req, res, limiterOverride = null) {
   let result
   try {
     result = await ratelimit.limit(ip)
-  } catch {
+  } catch (error) {
+    logEvent('error', 'rate_limit_backend_error', getSafeErrorMeta(error))
     res.status(503).json({
       error: 'Service temporarily unavailable. Please try again shortly.',
     })

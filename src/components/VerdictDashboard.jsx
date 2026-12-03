@@ -58,19 +58,21 @@ export default function VerdictDashboard({ result, language = 'English', onReset
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [copied, setCopied] = useState(false)
   const [isRecoveryOpen, setIsRecoveryOpen] = useState(false)
+  const [copyError, setCopyError] = useState(false)
   const copyTimerRef = useRef(null)
 
+  const safeResult = result && typeof result === 'object' ? result : {}
   const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
-  const theme = VERDICT_THEMES[result.verdict] || VERDICT_THEMES['High-Risk']
+  const theme = VERDICT_THEMES[safeResult.verdict] || VERDICT_THEMES['High-Risk']
   const VerdictIcon = theme.Icon
-  const clampedScore = Math.max(0, Math.min(100, Number(result.riskScore) || 0))
-  const signals = result.detectedSignals || {}
+  const clampedScore = Math.max(0, Math.min(100, Number(safeResult.riskScore) || 0))
+  const signals = safeResult.detectedSignals || {}
   const hasShortenedUrls = Array.isArray(signals.shortenedUrls) && signals.shortenedUrls.length > 0
   const hasUpiTriggers = Array.isArray(signals.upiTriggers) && signals.upiTriggers.length > 0
   const hasUrgencyTriggers = Array.isArray(signals.urgencyTriggers) && signals.urgencyTriggers.length > 0
   const hasAnySignal = hasShortenedUrls || hasUpiTriggers || hasUrgencyTriggers
-  const redFlags = Array.isArray(result.redFlags)
-    ? result.redFlags.filter(
+  const redFlags = Array.isArray(safeResult.redFlags)
+    ? safeResult.redFlags.filter(
         (flag) =>
           flag &&
           typeof flag === 'object' &&
@@ -80,8 +82,8 @@ export default function VerdictDashboard({ result, language = 'English', onReset
           flag.reason.trim(),
       )
     : []
-  const steps = Array.isArray(result.whatToDoNext)
-    ? result.whatToDoNext.filter((step) => typeof step === 'string' && step.trim())
+  const steps = Array.isArray(safeResult.whatToDoNext)
+    ? safeResult.whatToDoNext.filter((step) => typeof step === 'string' && step.trim())
     : []
 
   useEffect(() => {
@@ -112,25 +114,30 @@ export default function VerdictDashboard({ result, language = 'English', onReset
 
     window.speechSynthesis.cancel()
 
-    const parts = [
-      `Verdict: ${result.verdict}.`,
-      result.summary,
-      ...steps.map((step, index) => `Step ${index + 1}: ${step}`),
-    ].filter(Boolean)
+    try {
+      const parts = [
+        `Verdict: ${safeResult.verdict || 'High-Risk'}.`,
+        safeResult.summary,
+        ...steps.map((step, index) => `Step ${index + 1}: ${step}`),
+      ].filter(Boolean)
 
-    const utterance = new SpeechSynthesisUtterance(parts.join(' '))
-    utterance.lang = SPEECH_LANG_MAP[language] || 'en-IN'
-    utterance.onend = () => setIsSpeaking(false)
-    utterance.onerror = () => setIsSpeaking(false)
+      const utterance = new SpeechSynthesisUtterance(parts.join(' '))
+      utterance.lang = SPEECH_LANG_MAP[language] || 'en-IN'
+      utterance.onend = () => setIsSpeaking(false)
+      utterance.onerror = () => setIsSpeaking(false)
 
-    setIsSpeaking(true)
-    window.speechSynthesis.speak(utterance)
+      setIsSpeaking(true)
+      window.speechSynthesis.speak(utterance)
+    } catch {
+      setIsSpeaking(false)
+    }
   }
 
   async function handleCopyWarning() {
-    if (!result.shareableWarning) return
+    if (!safeResult.shareableWarning) return
+    setCopyError(false)
     try {
-      await navigator.clipboard.writeText(result.shareableWarning)
+      await navigator.clipboard.writeText(safeResult.shareableWarning)
       setCopied(true)
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current)
@@ -140,6 +147,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
       }, 2000)
     } catch {
       setCopied(false)
+      setCopyError(true)
     }
   }
 
@@ -369,7 +377,7 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                         className="h-4 w-4 text-[#2563EB] transition-transform duration-200 group-hover:scale-110"
                         aria-hidden="true"
                       />
-                      <span>Copy Warning</span>
+                      <span>{copyError ? 'Copy failed' : 'Copy Warning'}</span>
                     </>
                   )}
                 </button>
