@@ -33,7 +33,10 @@ Fraudulent SMS messages, fake parcel delivery links, urgent bank KYC alerts, and
 2. Create `.env.local` in the project root (see `.env.example`):
    ```env
    GEMINI_API_KEY=your_api_key_here
+   UPSTASH_REDIS_REST_URL=your_upstash_redis_rest_url_here
+   UPSTASH_REDIS_REST_TOKEN=your_upstash_redis_rest_token_here
    ```
+   > **Rate Limiting:** `/api/analyze` enforces a persistent IP-based limit of 10 requests per 60 seconds using Upstash Redis (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`). In Vercel/production environments, requests fail closed (`503`) if these variables are not configured.
 
 3. Start the development server (includes local `/api/*` routing):
    ```bash

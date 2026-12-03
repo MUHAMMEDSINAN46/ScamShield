@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from '@google/genai'
 import { extractSignals } from './_heuristics.js'
+import { enforceRateLimit } from './_rateLimit.js'
 
 const MAX_TEXT_LENGTH = 5000
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -62,6 +63,11 @@ function isRateLimitError(error) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed.' })
+  }
+
+  const allowed = await enforceRateLimit(req, res)
+  if (!allowed) {
+    return
   }
 
   try {
