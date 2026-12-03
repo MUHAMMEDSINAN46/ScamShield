@@ -2,6 +2,8 @@
 
 An AI-powered scam and phishing detector built to help everyday users and older relatives spot suspicious SMS messages, WhatsApp forwards, fake delivery alerts, KYC traps, and spoofed UPI/payment links in seconds.
 
+**Live Demo:** [https://scam-shield-gamma-taupe.vercel.app/](https://scam-shield-gamma-taupe.vercel.app/)
+
 ## Problem
 
 Fraudulent SMS messages, fake parcel delivery links, urgent bank KYC alerts, and UPI cashback traps rely on urgency and confusion to trick people—especially older adults—into clicking malicious links or sharing PINs and OTPs. ScamShield translates suspicious messages and screenshots into clear, plain-language safety reports with actionable next steps.
