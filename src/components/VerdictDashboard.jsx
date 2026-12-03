@@ -72,8 +72,20 @@ export default function VerdictDashboard({ result, language = 'English', onReset
   const hasUpiTriggers = Array.isArray(signals.upiTriggers) && signals.upiTriggers.length > 0
   const hasUrgencyTriggers = Array.isArray(signals.urgencyTriggers) && signals.urgencyTriggers.length > 0
   const hasAnySignal = hasShortenedUrls || hasUpiTriggers || hasUrgencyTriggers
-  const redFlags = Array.isArray(result.redFlags) ? result.redFlags : []
-  const steps = Array.isArray(result.whatToDoNext) ? result.whatToDoNext : []
+  const redFlags = Array.isArray(result.redFlags)
+    ? result.redFlags.filter(
+        (flag) =>
+          flag &&
+          typeof flag === 'object' &&
+          typeof flag.phrase === 'string' &&
+          flag.phrase.trim() &&
+          typeof flag.reason === 'string' &&
+          flag.reason.trim(),
+      )
+    : []
+  const steps = Array.isArray(result.whatToDoNext)
+    ? result.whatToDoNext.filter((step) => typeof step === 'string' && step.trim())
+    : []
 
   useEffect(() => {
     return () => {
@@ -212,6 +224,9 @@ export default function VerdictDashboard({ result, language = 'English', onReset
                     style={{ width: `${clampedScore}%` }}
                   />
                 </div>
+                <p className="mt-1.5 text-xs leading-snug text-slate-500">
+                  AI-assisted risk estimate. This score is an indicator, not a verified probability or a guarantee that a message is safe.
+                </p>
               </div>
             </div>
           </div>
